@@ -441,6 +441,20 @@ th small{display:block;font-size:12px;font-weight:500;line-height:1.45}
 .advice-grid b{color:#174e7c}
 #product-guide .life-status{margin:12px 0}
 @media(max-width:520px){.advice-grid>div{grid-template-columns:84px 1fr;font-size:13px}.version-options label{flex-basis:125px}.version-options select{font-size:14px}}
+#mail-dialog{width:min(760px,calc(100% - 24px));max-height:94dvh;overflow:auto;border:0;padding:clamp(16px,3vw,30px);border-radius:14px;color:var(--ink);font:inherit}
+#mail-dialog::backdrop{background:#14223488}
+#mail-dialog form{float:right}
+#mail-dialog h2{font-size:21px;margin:0 0 8px}
+#mail-dialog p,#mail-state{font-size:13px;color:var(--meta);line-height:1.55}
+.mail-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0 5px;gap:8px;font-size:14px}
+.mail-row label{font-weight:650}
+.mail-row button{font-weight:600;color:#15568d;padding:6px 10px;background:#edf4fa;border-radius:6px;flex-shrink:0}
+#mail-dialog input,#mail-dialog textarea{width:100%;border:1px solid #b9c6d2;border-radius:7px;padding:10px 12px;font:inherit;font-size:15px;line-height:1.6;color:var(--ink)}
+#mail-dialog textarea{height:44dvh;resize:vertical;display:block;min-height:180px}
+#mail-dialog .mail-primary,#product-guide .mail-primary{background:#174e7c;color:#fff;font-weight:600;font-size:14px;padding:8px 14px;border-radius:7px}
+#product-guide .mail-primary{margin-left:auto;margin-right:10px}
+#mail-dialog .mail-primary:hover,#product-guide .mail-primary:hover{background:#113957;text-decoration:none}
+@media(max-width:600px){#product-guide .mail-primary{margin:0;width:100%}#mail-dialog h2{font-size:18px}#mail-dialog input,#mail-dialog textarea{font-size:16px}}
 </style>
 </head>
 <body>
@@ -582,6 +596,17 @@ th small{display:block;font-size:12px;font-weight:500;line-height:1.45}
     <div id="product-content"></div>
     <a href="#support" class="text-link" id="read-policy">지원 단계와 계약 조건 보기 →</a>
   </dialog>
+  <dialog id="mail-dialog" aria-labelledby="mail-heading">
+    <form method="dialog"><button class="clear" aria-label="메일 초안 닫기" autofocus>닫기 ×</button></form>
+    <h2 id="mail-heading">고객 문의 회신</h2>
+    <p>수신자와 서명은 메일 앱에서 추가하세요. 상세 창을 닫거나 조회 조건을 바꾸면 편집 내용이 초기화됩니다.</p>
+    <div class="mail-row"><label for="mail-subject">제목</label><button id="copy-subject">제목 복사</button></div>
+    <input id="mail-subject" autocomplete="off">
+    <div class="mail-row"><label for="mail-body">본문</label><button id="copy-body">본문 복사</button></div>
+    <textarea id="mail-body" autocomplete="off" spellcheck="false"></textarea>
+    <div class="mail-row"><span id="mail-state" role="status"></span><button id="mail-open" class="mail-primary">메일 앱에서 열기</button></div>
+  </dialog>
+
   <section class="wrap reference" id="policy" aria-labelledby="policy-title">
     <div>
       <div class="kicker" lang="en">Reference</div>
@@ -2147,12 +2172,103 @@ function drawLife(r){
   $('life-advice').textContent=result?'':decision(r,asOf);
   if(result)$('life-result').insertAdjacentHTML('beforeend',recommendation(r,result));
 }
+function customerDraft(r,day,selection,result){
+ const hw=!!r.model;
+ const life=lifecycle(r,day);
+ const label=r.family+' '+(r.model||r.branch)+(r.scope?' ('+r.scope+')':'');
+ const title=hw?'장비 지원 일정 및 유지보수 안내':'소프트웨어 지원 일정 및 업그레이드 안내';
+ const subject='[F5] '+label+' '+title;
+ const lines=['안녕하세요.','', '문의하신 '+label+'의 지원 현황을 '+day+' 기준으로 안내드립니다.'];
+ const refs=new Set([r.source]);
+ const schedule=keys=>keys.map(k=>'• '+terms[k]+' ('+k+')  '+(r[k]||'미발표'));
+ const patch=result?result.patch:life.patch;
+ if(hw){
+   if(selection.length)lines.push('검토 구성  '+selection.join(' / '));
+   lines.push('',life.phase==='unknown'?'장비 정규 지원 종료일은 아직 발표되지 않았습니다.':
+    life.phase==='end'?'기본 기술지원 기간이 종료되었습니다.':
+    life.phase==='extended'?'정규 지원이 종료되어 연장 지원 단계에 있습니다.':'장비는 정규 지원 기간에 있습니다.',
+    ...schedule(['EoS','EoNSS','EoSS','EoTS','EoRMA']),'');
+   if(result){
+     refs.add(result.source);refs.add('K5903');
+     if(platform(r).os)refs.add('K21501912');
+     if(platform(r).revised)refs.add('K000160915');
+   }
+   if(!result&&r.family!=='BIG-IQ'&&!['extended','end'].includes(life.phase)){
+     lines.push('보안 패치 지원 여부를 확인하려면 사용 중인 BIG-IP의 전체 버전'+(platform(r).os?'과 F5OS 버전':'')+'을 알려주시기 바랍니다.');
+   }else lines.push('보안 패치 지원 여부는 다음과 같습니다.','• '+patch[1]+'  '+patch[2]);
+   lines.push('',life.exchange[0]==='regular'?'장애 발생 시 '+r.EoRMA+'까지 유지보수 계약의 등급과 조건에 따라 장비 교체(RMA)를 요청하실 수 있습니다.':'장비 교체(RMA) 관련 안내입니다. '+life.exchange[2]);
+   if(result){
+     lines.push('','권고 사항','• 소프트웨어  '+result.upgrade,'• 하드웨어  '+result.replace);
+   }else if(r.EoSS)lines.push('',day>r.EoSS?'보안 패치 지원을 계속 받으시려면 지원 대상 장비로 전환이 필요합니다.':'보안 패치가 중단되지 않도록 정규 지원 종료 전에 전환 일정을 검토하시기 바랍니다.');
+   if(r.repl&&(r.EoSS||result?.replace.includes('교체 필요'))){
+     lines.push('','기본 LTM 구성의 대체 후보는 '+r.repl+'입니다. 실제 구성은 처리 용량과 사용 모듈을 확인한 후 선정해야 합니다.');
+     refs.add('K000133583');
+   }
+   lines.push('','실제 지원 범위는 유지보수 계약과 설치 버전에 따라 달라집니다.');
+ }else{
+   lines.push('',...schedule(['EoSD','EoTS']),'');
+   if(patch[1]==='FIPS 예외')lines.push(patch[2]);
+   else if(life.phase==='end')lines.push('이 버전은 기술지원이 종료되어 신규 보안 패치와 결함 수정이 제공되지 않습니다.');
+   else if(life.phase==='extended')lines.push('개발 지원이 종료되어 신규 보안 패치와 결함 수정은 제공되지 않습니다. 기술 문의는 계약 조건에 따라 기술지원 종료일까지 가능합니다.');
+   else if(life.phase==='regular')lines.push('이 버전은 개발 지원 기간에 있습니다. 보안 패치 적용 여부는 설치한 세부 버전과 장비의 지원 상태에 따라 달라집니다.');
+   else lines.push('개발 종료일이 확인되지 않아 보안 패치 지원 여부는 별도 확인이 필요합니다.');
+   const target=r.family==='BIG-IP'&&latest[r.branch];
+   if(target&&life.phase==='regular'&&day>=matrix.checked_on)lines.push('해당 계열의 유지보수 기준 버전은 '+target+'입니다. 이전 버전을 사용 중이시면 최신 수정본 적용을 검토하시기 바랍니다.');
+   lines.push('',life.phase==='regular'?'개발 지원 종료 전에 차기 버전으로의 전환 일정을 검토하시기 바랍니다.':'지원 중인 버전으로 업그레이드할 수 있는지 확인하시기 바랍니다.',
+   '장비 모델과 설치된 소프트웨어의 전체 버전을 알려주시면 호환 가능한 버전과 업그레이드 경로를 확인해 드리겠습니다.');
+ }
+ lines.push('','F5 공식 자료',...Array.from(refs,k=>'https://my.f5.com/manage/s/article/'+k),'','감사합니다.');
+ return {subject,body:lines.join('\n')};
+}
+const compose=$('mail-dialog');
+let originalDraft=null;
+function openDraft(r){
+ const value=id=>$(id)?.value||'';
+ const day=value('life-date')||today;
+ const version=value('big-release');
+ const result=version?evaluateVersion(r,day,version,value('platform-os'),value('pair'),value('revision')):null;
+ const selected=Array.from(guide.querySelectorAll('.version-options select')).filter(el=>el.value).map(el=>
+   (el.id==='big-release'?'BIG-IP ':el.id==='platform-os'?(platform(r).a?'F5OS-A ':'F5OS-C '):'')+el.selectedOptions[0].textContent);
+ const draft=customerDraft(r,day,selected,result);
+ if(!originalDraft||draft.body!==originalDraft.body||draft.subject!==originalDraft.subject){
+   originalDraft=draft;
+   $('mail-subject').value=draft.subject;
+   $('mail-body').value=draft.body;
+ }
+ $('mail-heading').textContent=(r.model?'하드웨어':'소프트웨어')+' 문의 회신';
+ $('mail-state').textContent='';
+ compose.showModal();
+ $('mail-body').scrollTop=0;
+}
+guide.addEventListener('close',()=>{
+ originalDraft=null;
+ $('mail-subject').value=$('mail-body').value='';
+});
+async function copyMail(id){
+ const field=$(id),state=$('mail-state');
+ try{
+   await navigator.clipboard.writeText(field.value);
+   state.textContent=(id==='mail-body'?'본문을':'제목을')+' 복사했습니다.';
+ }catch{
+   field.focus();field.select();
+   state.textContent='선택한 내용을 복사하세요 (Ctrl+C 또는 ⌘C).';
+ }
+}
+$('copy-subject').onclick=()=>copyMail('mail-subject');
+$('copy-body').onclick=()=>copyMail('mail-body');
+$('mail-open').onclick=()=>{
+ const subject=encodeURIComponent($('mail-subject').value.replace(/[\r\n]/g,' '));
+ const body=encodeURIComponent($('mail-body').value.replace(/\r?\n/g,'\r\n'));
+ $('mail-state').textContent='메일 앱이 열리지 않거나 내용이 잘리면 제목과 본문을 복사하세요.';
+ location.href='mailto:?subject='+subject+'&body='+body;
+};
 function showProduct(r){
   const milestones=fields.filter(k=>k in r).sort((a,b)=>(r[a]||'z').localeCompare(r[b]||'z'));
-  $('product-content').innerHTML='<div class="life-meta"><label for="life-date">조회일</label><input type="date" id="life-date" min="0001-01-01" max="9999-12-31" value="'+esc($('date').value||today)+'"><button type="button" id="life-today">오늘</button></div><h2 id="product-name">'+esc(r.family+' '+r.name+(r.scope?' · '+r.scope:''))+'</h2>'+
+  $('product-content').innerHTML='<div class="life-meta"><label for="life-date">조회일</label><input type="date" id="life-date" min="0001-01-01" max="9999-12-31" value="'+esc($('date').value||today)+'"><button type="button" id="life-today">오늘</button><button class="mail-primary" id="mail-draft" type="button" aria-haspopup="dialog">메일 초안 작성</button></div><h2 id="product-name">'+esc(r.family+' '+r.name+(r.scope?' · '+r.scope:''))+'</h2>'+
     '<div id="life-view"></div>'+inputsFor(r)+'<div id="life-result" aria-live="polite"></div><p id="life-advice" class="decision"></p><dl>'+milestones.map(k=>'<div><dt>'+terms[k]+' ('+k+')</dt><dd>'+(r[k]?'<time>'+esc(r[k])+'</time>':'미발표')+'</dd><dd>'+meaning[k]+'</dd></div>').join('')+'</dl>'+
     '<p>공식 근거 '+link(r.source)+(r.note?' · '+esc(r.note):'')+(r.repl?'<br>기본 LTM 대체 후보는 '+esc(r.repl)+'입니다. 용량과 사용 모듈은 별도 검토가 필요합니다.':'')+'</p>';
   guide.querySelectorAll('.version-options select').forEach(el=>el.onchange=()=>drawLife(r));
+  $('mail-draft').onclick=()=>openDraft(r);
   $('life-date').onchange=()=>{if(!$('life-date').value||!$('life-date').validity.valid)$('life-date').value=$('date').value||today;drawLife(r)};
   $('life-today').onclick=()=>{$('life-date').value=today;drawLife(r)};
   drawLife(r);
