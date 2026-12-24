@@ -375,6 +375,62 @@ th small{display:block;font-size:12px;font-weight:500;line-height:1.45}
 @media(max-width:920px){.phases{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.phases,.limits{grid-template-columns:1fr;gap:10px}.phases li{border-top:0;border-left:5px solid var(--phase);padding:10px 15px}.guide-hint a{display:block;margin:6px 0}.support{font-size:15px}#product-guide dl>div{font-size:14px}}
 @media print{.phases,.limits{break-inside:avoid}.support{padding-top:25px}.guide-hint,.guide-link{display:none}th small{font-size:7pt}}
+#product-guide{width:min(100% - 24px,820px);max-height:91dvh}
+#product-guide .life-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:14px;color:var(--meta);margin:0 0 10px}
+.life-meta input{font-size:15px;color:var(--ink);font-weight:550;padding:4px 8px;border:1px solid #c8cdd6;border-radius:6px}
+.life-meta button{color:#165284;font-weight:600}
+.life-meta button:hover{text-decoration:underline}
+#product-guide .life-head{display:flex;align-items:center;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin:0 0 10px;font-size:15px}
+.life-head b{font-size:18px;color:var(--accent)}
+.life-head span{color:var(--meta);font-size:13px}
+.life-track{display:flex;margin:0;padding:0 0 0;list-style:none;gap:3px;font-size:15px}
+.life-track li{position:relative;flex:1;min-width:0;text-align:center}
+.life-track .band{display:flex;justify-content:center;align-items:center;padding:7px 0;background:var(--bar);font-weight:650;color:white;line-height:1.5;min-height:40px}
+.life-track li:first-child .band{border-radius:7px 0 0 7px}
+.life-track li:last-child .band{border-radius:0 7px 7px 0}
+.life-track li[aria-current=step] .band{outline:2px solid var(--bar);outline-offset:2px;z-index:1;position:relative}
+.life-track li[aria-current=step] .band:before{content:'▼';margin-right:6px;font-size:12px}
+.life-track .marks{display:flex;justify-content:space-evenly;gap:1px;font-size:12px;color:var(--meta);line-height:1.45}
+.life-track .pin{display:flex;align-items:center;flex-direction:column;flex:1}
+.life-track .pin:before{content:'';height:13px;width:1px;background:var(--bar);margin-bottom:5px}
+.life-track .pin b{color:var(--ink);font-weight:600}
+.life-track .pin span{font-variant-numeric:tabular-nums}
+.life-track li[aria-current=step] .marks{color:var(--bar)}
+.life-status{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0 16px;padding-block:15px;border-block:1px solid var(--tint)}
+.life-status section+section{border-left:1px solid var(--tint);padding-left:18px}
+.life-status h3{font-size:16px;display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;margin:0 0 6px}
+.life-status strong{font-size:15px;color:var(--fg);white-space:nowrap}
+.life-status strong:before{content:'●';font-size:11px;vertical-align:2px;margin-right:5px}
+#product-guide .life-status p{font-size:14px;color:var(--meta);margin:0;line-height:1.55}
+#product-guide .life-note{font-size:13px;color:var(--meta);margin:14px 0}
+#product-guide .life-track time{white-space:nowrap}
+@media(max-width:700px){
+ #product-guide{padding:18px}
+ #product-guide h2{font-size:21px}
+ .life-track{font-size:13px;gap:3px}
+ .life-track .band{min-height:35px;line-height:1.3}
+ .life-track li[aria-current=step] .band:before{font-size:9px;margin-right:3px}
+ .life-track .marks{flex-direction:column;gap:4px;font-size:11px}
+ .life-track .pin:before{height:8px;margin-bottom:3px}
+ .life-track .pin+.pin:before{display:none}
+ .life-status{margin:14px 0;gap:10px;padding-block:12px}
+ .life-status h3{font-size:14px;display:grid;gap:3px}
+ .life-status strong{font-size:14px;white-space:normal}
+ .life-status section+section{padding-left:10px}
+ #product-guide .life-status p{font-size:13px}
+ #product-guide .life-head b{font-size:16px}
+ #product-guide .life-head span{font-size:12px}
+}
+@media(max-width:360px){.life-track .band{font-size:12px}.life-track .pin{font-size:10px}.life-track li[aria-current=step] .band:before{display:none}}
+.life-track .intro{flex:.7}
+.life-track.hardware .regular{flex:2.7}
+.life-track.hardware .extended{flex:1.3}
+.life-track.hardware .end{flex:1.5}
+@media(max-width:700px){
+ .life-track .intro{display:none}
+ .life-track.hardware .regular{flex:1.25}
+ .life-track.hardware .extended,.life-track.hardware .end{flex:1}
+}
 </style>
 </head>
 <body>
@@ -1927,22 +1983,71 @@ const meaning={
   EoTS:'해당 제품의 기술지원이 끝납니다. 별도 연장 계약은 계약서에서 확인하세요.',
   EoRMA:'계약에 따른 장비 교체 지원이 끝납니다. 보유 중인 예비 장비와 교체 계획을 확인하세요.'
 };
-const pastDate=d=>d && days(d)<0;
-function decision(r){
+function decision(r,asOf){
+  const delta=d=>Math.round((Date.parse(d)-Date.parse(asOf))/86400000);
+  const pastDate=d=>d&&asOf>d;
   const active=r.model ? '장비 정규 지원' : '버전 기술지원';
   if(pastDate(r.EoTS))return '기술지원 종료일이 지났습니다. '+(r.model?'별도 연장 계약과 교체 지원 종료일을 확인하고 장비 전환을 준비하세요.':'지원되는 버전과 업그레이드 경로를 확인하세요.');
   if(r.model && pastDate(r.EoSS))return '정규 지원이 끝나 보안 패치가 제공되지 않습니다. '+(r.EoTS?'연장 지원을 받으려면 유효한 계약과 호환되는 지원 버전이 필요합니다.':'기술지원 종료일이 미발표 상태라 연장 지원 가능 여부는 별도로 확인해야 합니다.')+(pastDate(r.EoRMA)?' 장비 교체 지원 종료일도 지났습니다.':'');
   if(!r.model && pastDate(r.EoSD))return '이 버전의 개발이 종료됐습니다. 기술지원이 남아 있어도 새 수정 사항은 제공되지 않습니다. 지원 버전으로 이전하세요.';
   if(!r.end)return active+' 종료일은 아직 발표되지 않았습니다. '+(r.model?'설치한 소프트웨어의 개발 종료일과 계약 만료일도 확인하세요.':'버전별 공지와 계약 조건을 확인하세요.');
-  const when=days(r.end)===0?'오늘이 '+active+' 종료일입니다.':active+' 종료일까지 '+days(r.end)+'일 남았습니다.';
+  const when=delta(r.end)===0?'조회일이 '+active+' 종료일입니다.':active+' 종료일까지 '+delta(r.end)+'일 남았습니다.';
   return when+(r.model?' 설치 버전의 개발 종료일도 확인하세요. 정규 지원이 끝나기 전에 교체 또는 전환 일정을 정하세요.':' 개발 종료일과 장비 정규 지원 종료일을 함께 확인해 업그레이드를 준비하세요.');
+}
+function lifecycle(r,asOf){
+  const hw=!!r.model,first=hw?r.EoSS:r.EoSD,last=r.EoTS;
+  const ends=d=>!!d&&asOf>d;
+  const phase=ends(last)?'end':!first?'unknown':!ends(first)?'regular':last?'extended':'unknown';
+  const colors={intro:"#687585",regular:'#107454',extended:'#965400',end:'#ac343c',unknown:'#53647a'};
+  const labels={regular:hw?'정규 지원':'개발 지원',extended:hw?'연장 지원':'기술지원만 유지',end:'기술지원 종료',unknown:'일정 미발표'};
+  const endDay=[first,last].includes(asOf);
+  let patch,exchange;
+  const fips=r.family==='F5OS-A' && r.branch==='1.5.x' && data.exceptions.find(e=>e[0].startsWith('F5OS-A 1.5.x')&&e[2].includes('FIPS'));
+  if(ends(first)||ends(last)){
+    patch=['end','제공 종료',hw?'정규 지원이 끝나 이 장비에 대한 CVE 패치와 핫픽스가 제공되지 않습니다.':'이 버전의 개발 지원이 끝났습니다. 지원 버전으로 업그레이드하세요.'];
+    if(fips && !ends(fips[1]))patch=['extended','FIPS 예외','일반 지원은 종료됐습니다. FIPS 배포에 한해 '+fips[1]+'까지 버그 및 CVE 수정 대상입니다.'];
+  }else if(!first)patch=['unknown','확인 필요','종료일 미발표입니다. 설치 버전의 지원 기간과 장비 호환성을 확인하세요.'];
+  else patch=['regular','조건부 가능',first+'까지 '+(hw?'지원 대상입니다. 유효한 계약과 지원되는 설치 버전이 필요합니다.':'개발 지원 대상입니다. 장비의 정규 지원 기간과 계약도 확인하세요.')];
+  if(!hw)exchange=['unknown','장비별 확인','소프트웨어에는 교체 일정이 없습니다. 설치한 장비 모델의 EoRMA를 확인하세요.'];
+  else if(!r.EoRMA)exchange=['unknown','확인 필요','교체 종료일이 미발표입니다. 유지보수 계약의 교체 조건을 확인하세요.'];
+  else if(ends(r.EoRMA))exchange=['end','기본 지원 종료','기본 교체 기간이 끝났습니다. 별도로 연장한 계약이 있다면 만료일을 확인하세요.'];
+  else exchange=['regular','조건부 가능',r.EoRMA+'까지 계약 등급과 교체 조건에 따릅니다.'+(ends(first)?' 연장 지원에는 호환되는 지원 버전이 필요합니다.':'')];
+  const phases=[['regular',labels.regular,hw?[['판매 종료',r.EoS],['신규 버전 지원 종료',r.EoNSS],['정규 지원 종료',first]]:[['개발 종료',first]]]];
+  if(hw||first!==last)phases.push(['extended',hw?'연장 지원':'기술지원',[['기술지원 종료',last]]]);
+  phases.push(['end','지원 종료',hw?[['교체 종료',r.EoRMA]]:[['기술지원 종료',last]]]);
+  if(hw){
+    phases[1][2]=[['계약 갱신 종료',r.EoSCR]];
+    phases[2][2]=last===r.EoRMA?[['기술지원·교체 종료',last]]:[['기술지원 종료',last],['교체 종료',r.EoRMA]];
+    phases.unshift(['intro','제품 출시',[]]);
+  }
+  if(!hw&&first!==last)phases[1][2]=[['개발 종료 후',null]];
+  return {phase,colors,labels,phases,patch,exchange,endDay};
+}
+function drawLife(r){
+  const asOf=$('life-date').value;
+  if(!asOf||!$('life-date').validity.valid)return;
+  const {phase,colors,labels,phases,patch,exchange,endDay}=lifecycle(r,asOf);
+  const current=asOf===today?'현재':'조회일 기준';
+  const marker=phase==='unknown'?'종료일 미발표 · 단계 확인 필요':labels[phase]+(endDay?' 마지막 날':'');
+  const bands=phases.map(([id,label,marks])=>{
+    const pins=marks.map(([name,d])=>'<span class="pin"><b>'+name+'</b><span>'+(d?'<time>'+esc(d)+'</time>':name==='계약 갱신 종료'?'계약별 확인':name==='개발 종료 후'?'기술 문의만':'미발표')+'</span></span>').join('');
+    return '<li class="'+id+'" style="--bar:'+(phase==='unknown'?'#647184':colors[id])+'"'+(id===phase?' aria-current="step"':'')+'><span class="band">'+label+'</span><div class="marks">'+pins+'</div></li>';
+  }).join('');
+  const service=(name,[kind,state,note])=>'<section><h3>'+name+'<strong style="--fg:'+colors[kind]+'">'+state+'</strong></h3><p>'+esc(note)+'</p></section>';
+  $('life-view').innerHTML='<div class="life-head"><b style="--accent:'+colors[phase]+'">'+current+' · '+marker+'</b><span>구간 너비는 실제 기간과 다릅니다</span></div>'+
+    '<ol class="life-track '+(r.model?'hardware':'software')+'"  aria-label="지원 단계와 종료 일정">'+bands+'</ol><div class="life-status">'+service('보안 패치',patch)+service('장비 교체 (RMA)',exchange)+'</div>';
+  $('life-advice').textContent=decision(r,asOf);
 }
 function showProduct(r){
   const milestones=fields.filter(k=>k in r).sort((a,b)=>(r[a]||'z').localeCompare(r[b]||'z'));
-  $('product-content').innerHTML='<div class="kicker">'+esc($('date').value)+' 기준</div><h2 id="product-name">'+esc(r.family+' '+r.name+(r.scope?' · '+r.scope:''))+'</h2>'+
-    '<p class="decision">'+esc(decision(r))+'</p><dl>'+milestones.map(k=>'<div><dt>'+terms[k]+' ('+k+')</dt><dd>'+(r[k]?'<time>'+esc(r[k])+'</time>':'미발표')+'</dd><dd>'+meaning[k]+'</dd></div>').join('')+'</dl>'+
+  $('product-content').innerHTML='<div class="life-meta"><label for="life-date">조회일</label><input type="date" id="life-date" min="0001-01-01" max="9999-12-31" value="'+esc($('date').value||today)+'"><button type="button" id="life-today">오늘</button></div><h2 id="product-name">'+esc(r.family+' '+r.name+(r.scope?' · '+r.scope:''))+'</h2>'+
+    '<div id="life-view" aria-live="polite"></div><p id="life-advice" class="decision"></p><dl>'+milestones.map(k=>'<div><dt>'+terms[k]+' ('+k+')</dt><dd>'+(r[k]?'<time>'+esc(r[k])+'</time>':'미발표')+'</dd><dd>'+meaning[k]+'</dd></div>').join('')+'</dl>'+
     '<p>공식 근거 '+link(r.source)+(r.note?' · '+esc(r.note):'')+(r.repl?'<br>기본 LTM 대체 후보는 '+esc(r.repl)+'입니다. 용량과 사용 모듈은 별도 검토가 필요합니다.':'')+'</p>';
+  $('life-date').onchange=()=>{if(!$('life-date').value||!$('life-date').validity.valid)$('life-date').value=$('date').value||today;drawLife(r)};
+  $('life-today').onclick=()=>{$('life-date').value=today;drawLife(r)};
+  drawLife(r);
   guide.showModal();
+  guide.scrollTop=0;
 }
 $('read-policy').onclick=()=>guide.close();
 const sample=rows.find(r=>r.model==='i5800');
