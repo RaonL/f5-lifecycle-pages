@@ -455,6 +455,40 @@ th small{display:block;font-size:12px;font-weight:500;line-height:1.45}
 #product-guide .mail-primary{margin-left:auto;margin-right:10px}
 #mail-dialog .mail-primary:hover,#product-guide .mail-primary:hover{background:#113957;text-decoration:none}
 @media(max-width:600px){#product-guide .mail-primary{margin:0;width:100%}#mail-dialog h2{font-size:18px}#mail-dialog input,#mail-dialog textarea{font-size:16px}}
+.mail-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.mail-actions button,.customer .fleet-tools button{padding:9px 13px;background:#eaf1f7;border-radius:8px;color:#174e7c;font-size:14px;font-weight:600}
+.mail-actions button:hover,.customer .fleet-tools button:hover{background:#dce8f3}
+.customer{width:min(1000px,100% - 24px);max-height:94dvh;border:0;border-radius:14px;padding:clamp(15px,3vw,28px);overflow:auto;color:var(--ink);font:inherit}
+.customer::backdrop{background:#14223488}
+.customer form{float:right}
+.customer h2{font-size:22px;line-height:1.4;margin:0 0 7px}
+.customer>p{font-size:14px;color:var(--meta);line-height:1.55;margin:7px 0}
+.customer input,.customer select{padding:8px 9px;border:1px solid #b9c6d2;border-radius:7px;background:white;font:inherit;font-size:14px;color:var(--ink);width:100%}
+.customer #fleet-date{width:auto;margin-left:8px}
+.fleet-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;margin:14px 0 0}
+.fleet-tools>:first-child{margin-right:auto}
+.customer .fleet-tools .primary,.mail-actions .primary{background:#174e7c;color:white}
+.customer .fleet-tools .primary:hover,.mail-actions .primary:hover{background:#103854}
+.customer .dock{position:sticky;bottom:0;background:white;padding:10px 0}
+#units fieldset{min-width:0;margin:16px 0 0;border:1px solid #d9e1e9;border-radius:10px;padding:10px 14px}
+#units legend{font-size:14px;font-weight:700;color:#174e7c;padding:0 6px}
+.unit-fields{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.unit-fields label{font-size:13px;font-weight:600;flex:1 1 145px;min-width:0}
+.unit-fields label:nth-child(2){flex-grow:1.35}
+.unit-fields .version-options{display:contents}
+.unit-fields .version-tip{display:none}
+.unit-fields select,.unit-fields input{display:block;margin-top:4px;height:39px;font-weight:400}
+.unit-bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#40536c;margin-top:10px}
+.unit-bottom span{margin-right:auto}
+.unit-bottom button{color:#175487;padding:4px}
+#letter-scroll{overflow:auto;margin-top:12px;max-height:52dvh;border:1px solid #d8e0ea;border-radius:8px;padding:14px}
+#letter-content [contenteditable]:focus{outline:2px solid #95b9df}
+#letter-content table{min-width:740px;white-space:normal}
+#letter-content th{position:static;white-space:normal}
+#letter-content td{font-weight:400;line-height:1.55}
+#letter-content p{white-space:pre-line}
+#letter-state,#fleet-note{color:#175487;min-height:20px}
+@media(max-width:550px){.customer h2{font-size:18px}.customer .fleet-tools button,.mail-actions button{font-size:13px;padding:9px}.unit-fields label{flex-basis:115px}.customer #fleet-date{margin:0;display:block}.customer .clear{min-height:28px}}
 </style>
 </head>
 <body>
@@ -505,6 +539,7 @@ th small{display:block;font-size:12px;font-weight:500;line-height:1.45}
         <a href="#matrix" class="action">제품별 일정 보기 <svg class="ico" aria-hidden="true"><use href="#arrow-down"/></svg></a>
         <a href="#documents" class="text-link" id="show-docs">공식 문서 보기 <svg class="ico" aria-hidden="true"><use href="#book"/></svg></a>
       </div>
+      <div class="mail-actions"><button id="start-fleet" class="primary" aria-haspopup="dialog">여러 장비 문의 회신</button><button id="start-overview" aria-haspopup="dialog">라이프사이클 안내 메일</button></div>
     </div>
     <section class="overview" aria-labelledby="panel-title">
       <div class="panel-head">
@@ -596,6 +631,25 @@ th small{display:block;font-size:12px;font-weight:500;line-height:1.45}
     <div id="product-content"></div>
     <a href="#support" class="text-link" id="read-policy">지원 단계와 계약 조건 보기 →</a>
   </dialog>
+<dialog id="fleet" class="customer" aria-labelledby="fleet-title">
+ <form method="dialog"><button class="clear" aria-label="장비 선택 닫기">닫기 ×</button></form>
+ <h2 id="fleet-title">여러 장비 문의 회신</h2>
+ <p>장비마다 모델과 설치 버전을 선택하세요. 같은 모델도 각각 추가할 수 있습니다. 네 번째 자리부터 생략합니다. 예를 들어 17.5.1.9는 17.5.1 계열입니다.</p>
+ <div class="fleet-tools"><label>조회 기준일 <input type="date" id="fleet-date" min="0001-01-01" max="9999-12-31"></label><button id="add-unit">＋ 장비 추가</button></div>
+ <div id="units"></div>
+ <p id="fleet-note" role="status"></p>
+ <div class="fleet-tools dock"><button id="empty-units">목록 비우기</button><button class="primary" id="make-fleet">메일 초안 작성</button></div>
+</dialog>
+<dialog id="letter" class="customer" aria-labelledby="letter-heading">
+ <form method="dialog"><button class="clear" aria-label="통합 초안 닫기">닫기 ×</button></form>
+ <h2 id="letter-heading"></h2>
+ <p>제목과 본문을 눌러 수정하세요. 표는 아래 ‘표 포함 복사’로 복사해 메일에 붙여넣을 수 있습니다.</p>
+ <div class="mail-row"><label for="letter-subject">제목</label><button id="letter-copy-title">제목 복사</button></div>
+ <input id="letter-subject" autocomplete="off">
+ <div id="letter-scroll"><div id="letter-content"></div></div>
+ <p id="letter-state" role="status"></p>
+ <div class="fleet-tools"><button id="letter-return">돌아가기</button><button id="eml">메일 파일 저장 (.eml)</button><button class="primary" id="copy-rich">표 포함 복사</button></div>
+</dialog>
   <dialog id="mail-dialog" aria-labelledby="mail-heading">
     <form method="dialog"><button class="clear" aria-label="메일 초안 닫기" autofocus>닫기 ×</button></form>
     <h2 id="mail-heading">고객 문의 회신</h2>
@@ -2261,6 +2315,161 @@ $('mail-open').onclick=()=>{
  const body=encodeURIComponent($('mail-body').value.replace(/\r?\n/g,'\r\n'));
  $('mail-state').textContent='메일 앱이 열리지 않거나 내용이 잘리면 제목과 본문을 복사하세요.';
  location.href='mailto:?subject='+subject+'&body='+body;
+};
+const fleet=$('fleet'),units=$('units'),letter=$('letter');
+const machines=rows.filter(r=>r.model);
+const machineMenu='<option value="">모델 선택</option>'+machines.map(r=>'<option value="'+esc(r.model)+'">'+esc(r.family+' '+r.model)+'</option>').join('');
+const byModel=m=>machines.find(r=>r.model===m);
+let nextUnit=0;
+function addUnit(source){
+ const box=document.createElement('fieldset'),id='u'+(++nextUnit)+'-';
+ box.innerHTML='<legend></legend><div class="unit-fields"><label>장비명 (선택)<input maxlength="50" placeholder="예) 본사 LTM 1" autocomplete="off"></label><label>장비 모델<select class="machine">'+machineMenu+'</select></label><div style="display:contents" class="choices"></div></div><div class="unit-bottom"><span></span><button class="clone">복제</button><button class="remove">삭제</button></div>';
+ const model=box.querySelector('.machine');
+ function options(){
+   const r=byModel(model.value);
+   box.querySelector('.choices').innerHTML=r?inputsFor(r).replaceAll('id="','id="'+id):'';
+ }
+ model.onchange=options;
+ if(source){
+   model.value=source.querySelector('.machine').value;
+   options();
+   box.querySelectorAll('select').forEach((el,i)=>el.value=source.querySelectorAll('select')[i].value);
+ }
+ box.querySelector('.clone').onclick=()=>addUnit(box);
+ box.querySelector('.remove').onclick=()=>{box.remove();if(!units.children.length)addUnit();else refreshFleet()};
+ units.append(box);
+ refreshFleet();
+ if(fleet.open)model.focus();
+}
+function readUnit(box,day){
+ const pick=k=>box.querySelector('[id$="-'+k+'"]');
+ const val=k=>pick(k)?.value||'';
+ const r=byModel(box.querySelector('.machine').value);
+ if(!r)return null;
+ const v=val('big-release'),os=val('platform-os'),pair=val('pair'),rev=val('revision');
+ const sw=v?pick('big-release').selectedOptions[0].textContent:'';
+ const selection=[sw?'BIG-IP '+sw:r.family==='BIG-IQ'?'해당 없음':'버전 미확인',os?(platform(r).a?'F5OS-A ':'F5OS-C ')+os:'',pair,rev?pick('revision').selectedOptions[0].textContent:''].filter(Boolean);
+ const result=v?evaluateVersion(r,day,v,os,pair,rev):null;
+ const life=lifecycle(r,day);
+ const patch=result?.patch||(!v&&r.family!=='BIG-IQ'&&life.patch[0]!=='end'?['unknown','버전 확인 필요','설치 버전을 확인해야 합니다.']:life.patch);
+ const swRow=v&&data.software.find(x=>x.family==='BIG-IP'&&(v.includes('|')?x.branch+'|'+x.scope===v:x.branch===v.split('.').slice(0,2).join('.')+'.x'));
+ const action=result?[result.upgrade,result.replace]:life.patch[0]==='end'?['패치 지원을 위한 장비 전환 필요']:['설치 버전 및 지원 계약 확인'];
+ return {r,name:box.querySelector('input').value.trim(),selection,life,patch,action,swRow,result};
+}
+function refreshFleet(){
+ const day=$('fleet-date').value||today;
+ let count=0;
+ Array.from(units.children).forEach((box,i)=>{
+   box.querySelector('legend').textContent='장비 '+(i+1);
+   const u=readUnit(box,day);
+   if(u)count++;
+   box.querySelector('.unit-bottom span').textContent=u?[u.life.labels[u.life.phase],'패치 '+u.patch[1],'RMA '+u.life.exchange[1]].join('  ·  '):'모델을 선택하면 버전을 지정할 수 있습니다.';
+ });
+ $('fleet-note').textContent=count+'대 선택 · 버전이 비어 있으면 설치 버전 확인이 필요한 것으로 안내합니다. 목록은 이 페이지를 새로고침하면 지워집니다.';
+}
+units.addEventListener('change',refreshFleet);
+$('fleet-date').onchange=refreshFleet;
+$('start-fleet').onclick=()=>{
+ $('fleet-date').value=$('date').value||today;
+ if(!units.children.length)addUnit();
+ refreshFleet();fleet.showModal();
+};
+$('add-unit').onclick=()=>addUnit();
+$('empty-units').onclick=()=>{if(!units.querySelector('.machine')||!Array.from(units.querySelectorAll('input,select')).some(x=>x.value)||confirm('선택한 장비와 버전을 모두 지울까요?')){units.replaceChildren();addUnit()}};
+function fleetLetter(list,day){
+ const sources=new Set(['K4309']);
+ const body=list.map(({r,name,selection,life,patch,action,swRow,result},i)=>{
+   if(result){sources.add('K5903');sources.add(result.source);if(platform(r).os)sources.add('K21501912');if(platform(r).revised)sources.add('K000160915')}
+   return [[(i+1)+'. '+(name?name+' · ':'')+r.model,...selection].join('\n'),life.labels[life.phase]+'\n정규 지원 종료 '+(r.EoSS||'미발표')+'\n기술지원 종료 '+(r.EoTS||'미발표'),patch[1]+(swRow?'\n개발 종료 '+(swRow.EoSD||'미발표'):''),life.exchange[1]+'\n'+(r.EoRMA||'종료일 미발표'),action.join('\n')];
+ });
+ return {subject:'[F5] 장비 '+list.length+'대 지원 현황 및 권고 사항',intro:'안녕하세요.\n\n문의하신 장비 '+list.length+'대의 지원 현황과 권고 사항을 '+day+' 기준으로 안내드립니다.',
+ headers:['장비 및 설치 버전','장비 지원 단계','보안 패치','장비 교체(RMA)','권고 사항'],body,
+ end:'표의 개발 종료일은 설치한 BIG-IP 버전의 일정입니다. 장비 정규 지원이나 소프트웨어 개발 지원이 먼저 끝나면 해당 구성의 신규 보안 패치 지원이 제한됩니다.\n\n실제 지원 여부는 유지보수 계약과 설치 버전, F5OS 등 구성 조건에 따라 달라집니다. 장비 교체(RMA)는 장애 시 교환 서비스이며, 권고 사항의 장비 전환은 후속 모델 도입을 의미합니다.\n\n확인이 필요한 항목은 장비의 정확한 모델명과 전체 버전을 알려주시면 추가로 검토해 드리겠습니다.',sources};
+}
+function overviewLetter(){
+ return {subject:'[F5] 장비 및 소프트웨어 라이프사이클과 지원 범위 안내',
+ intro:'안녕하세요.\n\nF5 제품의 판매 종료 이후에도 기존 장비의 기술지원과 교체 서비스가 이어질 수 있습니다. 보안 패치와 장애 지원을 언제까지 받을 수 있는지 확인하실 수 있도록 주요 일정을 정리했습니다.',
+ headers:['구분','지원 기준','운영 시 확인 사항'],body:[
+ ['판매 종료 (EoS)','해당 장비의 신규 판매가 끝납니다.','기존 장비의 지원 일정을 별도로 확인합니다.'],
+ ['신규 버전 지원 종료 (EoNSS)','이후 출시되는 소프트웨어의 개발·시험 대상에서 제외됩니다.','설치할 수 있는 버전을 호환성 표에서 확인합니다.'],
+ ['장비 정규 지원 종료 (EoSS)','이후 해당 장비에는 신규 보안 패치와 핫픽스가 제공되지 않습니다.','보안 업데이트가 필요하면 종료 전에 후속 장비로 전환합니다.'],
+ ['연장 지원 및 계약 갱신 종료 (EoSCR)','연장 지원 중에도 계약과 호환 버전 조건을 충족하면 기술 문의와 장비 교체가 가능합니다.','지원 계약을 갱신할 수 있는 마지막 날짜와 현재 계약 만료일을 확인합니다.'],
+ ['장비 교체 종료 (EoRMA)','장애 장비 교환 서비스가 종료됩니다.','교체 조건과 예비 장비 확보 계획을 점검합니다.'],
+ ['기술지원 종료 (EoTS) 및 수명 종료 (EoL)','기술 문의 지원은 EoTS에 종료됩니다. 모든 지원이 끝난 시점이 EoL입니다.','별도 연장 계약이 있다면 실제 만료일을 확인합니다.'],
+ ['소프트웨어 개발 종료 (EoSD)','해당 버전의 신규 결함 수정과 보안 패치 제공이 끝납니다.','기술지원 종료일이 남아 있어도 지원 버전으로의 업그레이드를 검토합니다.']],
+ end:'장비와 소프트웨어의 지원 일정은 별개입니다. 예를 들어 장비 정규 지원이 남아 있어도 설치한 BIG-IP 버전의 개발이 끝났다면 호환되는 지원 버전으로 업그레이드해야 합니다. 장비의 정규 지원이 먼저 끝나면 버전 변경만으로는 패치 지원이 연장되지 않습니다.\n\n사용 중인 장비 모델명과 BIG-IP 버전을 보내주시면 구성별 지원 일정과 권고 사항을 안내해 드리겠습니다. rSeries와 VELOS는 F5OS 버전도 함께 부탁드립니다.',sources:new Set(['K4309','K5903','K21501912','K9476','K86001294'])};
+}
+const letterLabels={K4309:'하드웨어 지원 정책',K5903:'BIG-IP 지원 정책',K21501912:'F5OS 지원 정책',K9476:'장비 호환성',K86001294:'F5OS 호환성',K000160915:'장비 리비전'};
+function formatLetter(d){
+ const br=s=>esc(s).replaceAll('\n','<br>');
+ const block=s=>'<p contenteditable="plaintext-only" style="margin:0 0 16px;line-height:1.65">'+br(s)+'</p>';
+ const cell=(s,tag,i,j)=>{
+   const head=tag==='th', shade=head?'#174e7c':j%2?'#f2f6fa':'#ffffff';
+   const color=head?'#ffffff':d.headers.length===5&&[2,3].includes(i)?s.startsWith('조건부 가능')?'#126248':/종료|불가/.test(s.split('\n')[0])?'#a33232':'#855200':'#20354a';
+   return '<'+tag+' style="background:'+shade+';color:'+color+';vertical-align:top;padding:10px 9px;border:1px solid #cfdae5;text-align:left;font-size:13px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;font-weight:'+(head||!i?'bold':'normal')+'"><div contenteditable="plaintext-only">'+br(s)+'</div></'+tag+'>';
+ };
+ return '<div style="font-family:Malgun Gothic,Arial,sans-serif;color:#20354a;font-size:14px;line-height:1.6">'+block(d.intro)+
+ '<table cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin:0 0 18px"><thead><tr>'+d.headers.map(s=>cell(s,'th')).join('')+'</tr></thead><tbody>'+d.body.map((row,j)=>'<tr>'+row.map((s,i)=>cell(s,'td',i,j)).join('')+'</tr>').join('')+'</tbody></table>'+
+ block(d.end)+'<p style="margin-bottom:16px"><b>F5 공식 자료</b><br>'+Array.from(d.sources,k=>'<a style="color:#174e7c" target="_blank" rel="noopener" href="https://my.f5.com/manage/s/article/'+k+'">'+letterLabels[k]+' ('+k+')</a>').join(' · ')+'</p>'+block('감사합니다.')+'</div>';
+}
+function showLetter(d,heading){
+ $('letter-heading').textContent=heading;
+ $('letter-subject').value=d.subject;
+ $('letter-content').innerHTML=formatLetter(d);
+ $('letter-state').textContent='수신자와 서명은 메일 앱에서 추가하세요. 초안을 닫으면 수정 내용이 초기화됩니다.';
+ letter.showModal();$('letter-scroll').scrollTop=0;letter.scrollTop=0;
+}
+$('make-fleet').onclick=()=>{
+ const day=$('fleet-date').value;
+ if(!day||!$('fleet-date').validity.valid){$('fleet-note').textContent='올바른 조회일을 선택하세요.';return}
+ const list=Array.from(units.children,box=>readUnit(box,day));
+ if(list.includes(null)){
+   units.children[list.indexOf(null)].querySelector('.machine').focus();
+   $('fleet-note').textContent='장비 모델을 선택하거나 빈 행을 삭제하세요.';return;
+ }
+ showLetter(fleetLetter(list,day),'장비별 지원 현황 회신');
+};
+$('start-overview').onclick=()=>showLetter(overviewLetter(),'라이프사이클 안내 메일');
+$('letter-return').onclick=()=>letter.close();
+letter.onclose=()=>{$('letter-content').replaceChildren();$('letter-subject').value=''};
+function richContent(){
+ const original=$('letter-content'),copy=original.cloneNode(true);
+ copy.querySelectorAll('[contenteditable]').forEach((node,i)=>{
+   node.removeAttribute('contenteditable');
+   node.innerHTML=esc(original.querySelectorAll('[contenteditable]')[i].innerText).replaceAll('\n','<br>');
+ });
+ return copy.innerHTML;
+}
+$('letter-copy-title').onclick=async()=>{
+ const el=$('letter-subject');
+ try{await navigator.clipboard.writeText(el.value);$('letter-state').textContent='제목을 복사했습니다.'}
+ catch{el.select();$('letter-state').textContent='선택한 제목을 복사하세요.'}
+};
+$('copy-rich').onclick=async()=>{
+ const el=$('letter-content');
+ try{
+   const item=new ClipboardItem({'text/html':new Blob([richContent()],{type:'text/html'}),'text/plain':new Blob([el.innerText+'\n'+Array.from(el.querySelectorAll('a'),a=>a.href).join('\n')],{type:'text/plain'})});
+   await navigator.clipboard.write([item]);$('letter-state').textContent='본문과 표를 복사했습니다. 메일에서 원본 서식을 유지해 붙여넣으세요.';
+ }catch{
+   const range=document.createRange();range.selectNodeContents(el);
+   const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+   $('letter-state').textContent='선택한 본문을 직접 복사하거나 메일 파일을 저장하세요.';
+ }
+};
+function mime64(text){return btoa(Array.from(new TextEncoder().encode(text),b=>String.fromCharCode(b)).join(''))}
+function makeMessage(subject,html){
+ let chunks=[],chunk='';
+ for(const c of subject.replace(/[\r\n]/g,' ')){
+   if(mime64(chunk+c).length>56){chunks.push(chunk);chunk=''}
+   chunk+=c;
+ }
+ chunks.push(chunk);
+ return ['X-Unsent: 1','Subject: '+chunks.map(x=>'=?UTF-8?B?'+mime64(x)+'?=').join('\r\n '),'MIME-Version: 1.0','Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',mime64('<!doctype html><html lang="ko"><meta charset="UTF-8"><body>'+html+'</body></html>').match(/.{1,76}/g).join('\r\n'),''].join('\r\n');
+}
+$('eml').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([makeMessage($('letter-subject').value,richContent())],{type:'message/rfc822'}));
+ const a=document.createElement('a');a.href=url;a.download=fleet.open?'F5-device-support.eml':'F5-lifecycle.eml';a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+ $('letter-state').textContent='메일 앱에 따라 파일이 읽기 전용으로 열릴 수 있습니다. 이 경우 표 포함 복사를 사용하세요.';
 };
 function showProduct(r){
   const milestones=fields.filter(k=>k in r).sort((a,b)=>(r[a]||'z').localeCompare(r[b]||'z'));
